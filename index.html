@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Ludo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; }
+      [hidden] { display: none !important; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: #171038;
+        color: #fff;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      /* ============ START SCREEN (sirf START button) ============ */
+      #startScreen {
+        position: relative;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 24px 16px 40px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 90% 55% at 50% -10%, rgba(124,92,255,.55), transparent 60%),
+          radial-gradient(ellipse 70% 40% at 85% 110%, rgba(232,38,28,.28), transparent 60%),
+          radial-gradient(ellipse 70% 40% at 10% 110%, rgba(30,136,229,.32), transparent 60%),
+          linear-gradient(180deg, #3b2a8f 0%, #241763 45%, #150e3d 100%);
+      }
+      #startScreen::before {
+        content: ""; position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,.16) 1.6px, transparent 1.7px);
+        background-size: 34px 34px;
+        opacity: .5;
+      }
+      .cloud {
+        position: absolute; border-radius: 999px;
+        background: rgba(255,255,255,.14);
+        filter: blur(2px);
+      }
+      .cloud.c1 { width: 190px; height: 52px; top: 7%; left: -50px; }
+      .cloud.c2 { width: 150px; height: 42px; top: 16%; right: -40px; }
+      .cloud.c3 { width: 220px; height: 56px; bottom: 20%; left: -70px; opacity: .6; }
+
+      .deco-board {
+        position: absolute;
+        width: min(120vw, 640px); aspect-ratio: 1;
+        bottom: -46%; left: 50%;
+        transform: translateX(-50%) rotate(-7deg);
+        border-radius: 26px;
+        background:
+          conic-gradient(from 45deg, #1e88e5 0 25%, #e8261c 0 50%, #0aa64a 0 75%, #f7b500 0 100%) center / 34% 34% no-repeat,
+          linear-gradient(#0aa64a, #0aa64a) top left / 38% 38% no-repeat,
+          linear-gradient(#f7b500, #f7b500) top right / 38% 38% no-repeat,
+          linear-gradient(#e8261c, #e8261c) bottom left / 38% 38% no-repeat,
+          linear-gradient(#1e88e5, #1e88e5) bottom right / 38% 38% no-repeat,
+          #fff8ea;
+        border: 10px solid #fff;
+        box-shadow: 0 30px 70px rgba(0,0,0,.5);
+        opacity: .92;
+      }
+      .deco-board::after {
+        content: ""; position: absolute; inset: 0; border-radius: 16px;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 calc(100%/15 - 1px), rgba(35,32,58,.13) calc(100%/15 - 1px) calc(100%/15)),
+          repeating-linear-gradient(90deg, transparent 0 calc(100%/15 - 1px), rgba(35,32,58,.13) calc(100%/15 - 1px) calc(100%/15));
+      }
+      .float-token {
+        position: absolute; width: 54px; height: 62px; z-index: 2;
+        border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+        border: 4px solid #fff;
+        box-shadow: inset -6px -8px 0 rgba(0,0,0,.22), 0 14px 22px rgba(0,0,0,.4);
+        animation: floaty 3.2s ease-in-out infinite;
+      }
+      .float-token::after {
+        content: ""; position: absolute; left: 50%; top: 16%;
+        width: 42%; height: 36%; transform: translateX(-50%);
+        border-radius: 50%; background: rgba(255,255,255,.92);
+      }
+      .float-token.t1 { background: #e8261c; top: 21%; left: 7%; }
+      .float-token.t2 { background: #f7b500; top: 17%; right: 8%; animation-delay: .7s; }
+      .float-token.t3 { background: #0aa64a; bottom: 30%; left: 5%; width: 42px; height: 48px; animation-delay: 1.3s; }
+      .float-token.t4 { background: #1e88e5; bottom: 34%; right: 5%; width: 42px; height: 48px; animation-delay: .4s; }
+      @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(4deg); } }
+
+      .logo { position: relative; z-index: 3; text-align: center; margin-top: -6vh; }
+      .crown { width: clamp(74px, 18vw, 104px); margin: 0 auto -14px; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); transform: rotate(-8deg); cursor: pointer; }
+      .logo h1 {
+        margin: 0;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: clamp(4.6rem, 21vw, 8.5rem);
+        line-height: .95;
+        letter-spacing: .01em;
+      }
+      .logo h1 span {
+        -webkit-text-stroke: 3px #fff;
+        paint-order: stroke fill;
+        text-shadow: 0 5px 0 rgba(0,0,0,.28), 0 12px 26px rgba(0,0,0,.45);
+      }
+      .logo .l1 { color: #ff3b30; } .logo .l2 { color: #22c55e; }
+      .logo .l3 { color: #ffc907; } .logo .l4 { color: #2ea3f2; }
+      .ribbon {
+        display: inline-block;
+        margin-top: 2px;
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        font-size: clamp(1.5rem, 6.5vw, 2.3rem);
+        letter-spacing: .42em; text-indent: .42em;
+        color: #fff;
+        background: linear-gradient(180deg, #ff5a4e, #d81f14);
+        padding: 2px 30px 5px;
+        border-radius: 8px;
+        border: 3px solid #fff;
+        box-shadow: 0 8px 0 rgba(0,0,0,.25), 0 16px 30px rgba(0,0,0,.4);
+        transform: rotate(-2deg);
+      }
+
+      #startBtn {
+        position: relative; z-index: 3;
+        margin-top: clamp(30px, 6vh, 54px);
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        font-size: clamp(1.9rem, 8vw, 2.6rem);
+        letter-spacing: .06em;
+        color: #fff;
+        background: linear-gradient(180deg, #5ee06e, #17a83b 55%, #0d8a2e);
+        border: 4px solid #fff;
+        border-radius: 999px;
+        padding: 14px 74px 17px 64px;
+        cursor: pointer;
+        display: inline-flex; align-items: center; gap: 14px;
+        box-shadow: 0 10px 0 #075e1e, 0 24px 44px rgba(0,0,0,.5), inset 0 3px 0 rgba(255,255,255,.55);
+        animation: startPulse 1.6s ease-in-out infinite;
+      }
+      #startBtn:active { transform: translateY(7px); box-shadow: 0 3px 0 #075e1e, 0 14px 28px rgba(0,0,0,.5); }
+      @keyframes startPulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.14); } }
+      #startBtn .play-tri {
+        width: 0; height: 0;
+        border-left: 22px solid #fff;
+        border-top: 14px solid transparent;
+        border-bottom: 14px solid transparent;
+        filter: drop-shadow(0 3px 2px rgba(0,0,0,.3));
+      }
+
+      /* ============ GAME SCREEN ============ */
+      #gameScreen {
+        --bs: min(97vw, calc(100dvh - 178px), 580px);
+        min-height: 100dvh;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 9px;
+        padding: 10px 6px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background:
+          radial-gradient(ellipse 80% 50% at 50% -8%, rgba(124,92,255,.5), transparent 60%),
+          linear-gradient(180deg, #33237e 0%, #1d1350 55%, #120b36 100%);
+        position: relative;
+      }
+      #gameScreen::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background-image: radial-gradient(rgba(255,255,255,.13) 1.5px, transparent 1.6px);
+        background-size: 30px 30px; opacity: .45;
+      }
+      .player-row {
+        width: var(--bs);
+        display: flex; gap: 9px;
+        position: relative; z-index: 2;
+      }
+      .card {
+        flex: 1; min-width: 0;
+        display: flex; align-items: center; gap: 7px;
+        background: rgba(255,255,255,.1);
+        border: 2px solid rgba(255,255,255,.16);
+        border-radius: 16px;
+        padding: 6px 7px;
+        transition: box-shadow .25s, background .25s, border-color .25s;
+      }
+      .card.right { flex-direction: row-reverse; text-align: right; }
+      .card.active {
+        background: rgba(255,255,255,.2);
+        border-color: var(--pc);
+        box-shadow: 0 0 0 2px var(--pc), 0 0 22px color-mix(in srgb, var(--pc) 65%, transparent);
+      }
+      .avatar {
+        width: 46px; height: 46px; flex: none;
+        border-radius: 50%;
+        border: 3px solid var(--pc);
+        background: #fff;
+        overflow: hidden;
+        padding: 0; cursor: default;
+      }
+      .avatar svg { width: 100%; height: 100%; display: block; }
+      .card .who { flex: 1; min-width: 0; }
+      .card .name {
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: 1.02rem; line-height: 1.1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .card .meta { font-size: .7rem; font-weight: 800; color: rgba(255,255,255,.75); line-height: 1.25; white-space: nowrap; }
+      .card.active .meta { color: #ffe27a; }
+      .dice-slot { width: 54px; height: 54px; flex: none; position: relative; }
+      .dice-slot:empty { display: none; }
+      .dice-slot.awaiting::before {
+        content: ""; position: absolute; left: 50%; top: -17px;
+        transform: translateX(-50%);
+        border-left: 9px solid transparent; border-right: 9px solid transparent;
+        border-top: 12px solid #ffe27a;
+        animation: arrowBounce .55s ease-in-out infinite alternate;
+        z-index: 3;
+      }
+      @keyframes arrowBounce { from { top: -19px; } to { top: -12px; } }
+
+      .dice {
+        width: 54px; height: 54px;
+        background: linear-gradient(145deg, #ffffff, #e9e7f2);
+        border: none; border-radius: 13px;
+        display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+        padding: 9px;
+        box-shadow: 0 6px 12px rgba(0,0,0,.4), inset 0 -4px 0 rgba(35,32,58,.14), inset 0 2px 0 #fff;
+        cursor: pointer;
+      }
+      .dice:disabled { cursor: default; }
+      .dice.rolling { animation: shake .09s linear infinite; }
+      @keyframes shake {
+        0% { transform: translate(0,0) rotate(0deg); }
+        25% { transform: translate(3px,-4px) rotate(9deg); }
+        50% { transform: translate(-3px,2px) rotate(-8deg); }
+        75% { transform: translate(2px,3px) rotate(5deg); }
+        100% { transform: translate(0,0) rotate(0deg); }
+      }
+      .dice.landed { animation: land .34s cubic-bezier(.2,1.6,.4,1); }
+      @keyframes land { 0% { transform: scale(1.22) rotate(-5deg); } 100% { transform: scale(1) rotate(0deg); } }
+      .pip { width: 9px; height: 9px; border-radius: 50%; margin: auto; background: transparent; }
+      .pip.on { background: radial-gradient(circle at 35% 32%, #55506e, #17142b 72%); box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+      .pip.on.red-pip { background: radial-gradient(circle at 35% 32%, #ff7a6e, #e8261c 72%); }
+
+      /* ============ BOARD ============ */
+      .board-wrap { position: relative; z-index: 2; }
+      #board {
+        position: relative;
+        width: var(--bs); height: var(--bs);
+        background: #fff8ea;
+        border-radius: 4.5%;
+        border: clamp(5px, 1.4vw, 9px) solid #fff;
+        box-shadow: 0 22px 48px rgba(0,0,0,.55), inset 0 0 0 2px #e5ddc8;
+        overflow: hidden;
+      }
+      .cell {
+        position: absolute;
+        width: calc(100% / 15); height: calc(100% / 15);
+        background: #fff;
+        border: 1px solid #d8d2c2;
+        display: grid; place-items: center;
+        font-size: clamp(11px, 3.4vw, 19px);
+        color: #9a937e;
+        line-height: 1;
+      }
+      .cell .arrow { color: #fff; font-size: .82em; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+      .cell .star { color: #b7b09a; }
+      .cell.start-cell .star { color: rgba(255,255,255,.95); }
+
+      .base {
+        position: absolute; width: 40%; height: 40%;
+        display: grid; place-items: center;
+      }
+      .base .inset {
+        width: 76%; height: 76%;
+        background: #fff;
+        border-radius: 14%;
+        box-shadow: inset 0 0 0 2px rgba(35,32,58,.08), 0 3px 8px rgba(0,0,0,.16);
+        position: relative;
+      }
+      .base .ring {
+        position: absolute; width: 34%; aspect-ratio: 1;
+        border-radius: 50%;
+        border: clamp(3px, .9vw, 5px) solid var(--bc);
+        background: color-mix(in srgb, var(--bc) 14%, white);
+        transform: translate(-50%, -50%);
+      }
+      .center-home {
+        position: absolute; left: 40%; top: 40%; width: 20%; height: 20%;
+        background: conic-gradient(from 45deg, #1e88e5 0 25%, #e8261c 0 50%, #0aa64a 0 75%, #f7b500 0 100%);
+        border: 1px solid #d8d2c2;
+      }
+      .center-home::after {
+        content: "★"; position: absolute; inset: 0;
+        display: grid; place-items: center;
+        color: rgba(255,255,255,.92);
+        font-size: clamp(16px, 5vw, 30px);
+        text-shadow: 0 2px 4px rgba(0,0,0,.35);
+      }
+
+      .token {
+        position: absolute;
+        width: calc(100% / 15); aspect-ratio: 1;
+        transform: translate(calc(-50% + var(--ox, 0px)), calc(var(--ty, -72%) + var(--oy, 0px))) scale(var(--sc, 1));
+        background: none; border: none; padding: 0;
+        cursor: default;
+        transition: left .16s ease, top .16s ease;
+        z-index: 5;
+      }
+      .token .pawn {
+        display: block;
+        width: 90%; height: 92%; margin: 0 auto;
+        border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+        border: 2px solid #fff;
+        background:
+          radial-gradient(circle at 34% 26%, rgba(255,255,255,.75), transparent 42%),
+          linear-gradient(180deg,
+            color-mix(in srgb, var(--tc) 62%, white),
+            var(--tc) 55%,
+            color-mix(in srgb, var(--tc) 68%, black));
+        box-shadow: inset -3px -5px 0 rgba(0,0,0,.2), 0 3px 5px rgba(0,0,0,.35);
+        position: relative;
+      }
+      .token .pawn::before {
+        content: ""; position: absolute; left: 50%; top: 13%;
+        width: 44%; height: 38%; transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #fff, #e8e4f2);
+        box-shadow: inset 0 -2px 3px rgba(0,0,0,.18);
+      }
+      .token .pawn::after {
+        content: ""; position: absolute; left: 50%; bottom: -7%;
+        width: 96%; height: 22%; transform: translateX(-50%);
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--tc) 72%, black);
+        border: 2px solid #fff;
+        z-index: -1;
+      }
+      .token.movable { cursor: pointer; z-index: 20; }
+      .token.movable .pawn { animation: tokenBounce .5s ease-in-out infinite alternate; }
+      .token.movable::before {
+        content: ""; position: absolute; left: 50%; bottom: -16%;
+        width: 118%; aspect-ratio: 1; transform: translateX(-50%);
+        border-radius: 50%;
+        border: 3px solid #ffe27a;
+        box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 0 16px rgba(255,226,122,.9);
+        animation: ringPulse .5s ease-in-out infinite alternate;
+      }
+      @keyframes tokenBounce { from { transform: translateY(0); } to { transform: translateY(-22%); } }
+      @keyframes ringPulse { from { opacity: .55; scale: .92; } to { opacity: 1; scale: 1.05; } }
+      .token.captured .pawn { animation: capturedSpin .55s ease-in; }
+      @keyframes capturedSpin { to { transform: rotate(360deg) scale(.4); opacity: .3; } }
+
+      #toast {
+        position: absolute; left: 50%; top: 12px; z-index: 40;
+        transform: translate(-50%, -8px);
+        background: rgba(23,16,56,.92);
+        border: 2px solid rgba(255,255,255,.35);
+        color: #fff;
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: clamp(.95rem, 4vw, 1.15rem);
+        padding: 7px 20px; border-radius: 999px;
+        white-space: nowrap; max-width: 94%;
+        overflow: hidden; text-overflow: ellipsis;
+        opacity: 0; pointer-events: none;
+        transition: opacity .22s, transform .22s;
+        box-shadow: 0 10px 24px rgba(0,0,0,.45);
+      }
+      #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      #toast b { color: #ffe27a; }
+
+      .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 45; }
+      .confetti i {
+        position: absolute; top: 46%; left: 50%;
+        width: 9px; height: 14px; border-radius: 2px;
+        animation: burst 1.05s ease-out forwards;
+      }
+      @keyframes burst { to { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)); opacity: 0; } }
+
+      /* ============ SECRET CONTROLLER + WINNER ============ */
+      .overlay {
+        position: fixed; inset: 0; z-index: 100;
+        background: rgba(10,6,32,.72);
+        display: grid; place-items: center;
+        padding: 18px;
+      }
+      .sheet {
+        width: min(420px, 100%);
+        background: #fff; color: #23203a;
+        border-radius: 24px; padding: 22px;
+        box-shadow: 0 30px 60px rgba(0,0,0,.5);
+        max-height: calc(100dvh - 40px); overflow-y: auto;
+      }
+      .sheet h2 { font-family: "Fredoka", sans-serif; font-weight: 700; margin: 0 0 4px; font-size: 1.45rem; }
+      .sheet .sub { margin: 0 0 14px; color: #6d6884; font-weight: 700; font-size: .92rem; line-height: 1.45; }
+      .ctrl-target { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .ctrl-target button {
+        font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.02rem;
+        border-radius: 14px; border: 3px solid #e8e2d2; background: #f6f2e4; color: #23203a;
+        padding: 11px 6px; cursor: pointer; min-height: 52px;
+      }
+      .ctrl-target button.sel-mine { border-color: #e8261c; background: #ffe9e7; }
+      .ctrl-target button.sel-bots { border-color: #1e88e5; background: #e3efff; }
+      .secret-nums { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+      .secret-num {
+        position: relative; aspect-ratio: 1.08; border-radius: 18px;
+        border: 3px solid #e8e2d2; background: linear-gradient(145deg, #ffffff, #f1ecdc);
+        cursor: pointer; padding: 13% 13% 20%;
+        display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr);
+        min-height: 84px;
+        box-shadow: 0 5px 0 #ddd4ba, 0 10px 18px rgba(35,32,58,.12);
+      }
+      .secret-num:active { transform: translateY(4px); box-shadow: 0 1px 0 #ddd4ba; }
+      .secret-num .pip { width: 100%; height: 100%; max-width: 17px; max-height: 17px; }
+      .secret-num .num-label {
+        position: absolute; left: 0; right: 0; bottom: 5px;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1rem; color: #6d6884;
+      }
+      .secret-num .count-badge {
+        position: absolute; top: -9px; right: -7px; min-width: 27px; height: 27px;
+        display: grid; place-items: center; padding: 0 6px;
+        border-radius: 999px; background: #e8261c; color: #fff;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: .95rem;
+        border: 2.5px solid #fff; box-shadow: 0 4px 9px rgba(0,0,0,.3);
+      }
+      .secret-num .count-badge[hidden] { display: none; }
+      .secret-num.sel { border-color: #e8261c; background: #ffe9e7; }
+      .queue-box { margin-top: 14px; background: #171038; border-radius: 16px; padding: 11px 13px; color: #fff; }
+      .queue-box .q-title { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: .95rem; color: #ffe27a; margin-bottom: 7px; }
+      .queue-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; min-height: 40px; }
+      .q-chip {
+        width: 40px; height: 40px; border-radius: 11px; flex: none;
+        background: linear-gradient(145deg, #fff, #e9e7f2);
+        display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr);
+        padding: 7px; position: relative;
+      }
+      .q-chip .pip { width: 7px; height: 7px; }
+      .q-chip.first { outline: 3px solid #ffe27a; outline-offset: 1px; }
+      .q-arrow { color: rgba(255,255,255,.55); font-weight: 900; }
+      .q-empty { color: rgba(255,255,255,.72); font-weight: 800; font-size: .92rem; }
+      .ctrl-close {
+        position: sticky; bottom: -22px; margin: 16px -22px -22px; padding: 12px 22px 22px;
+        background: linear-gradient(180deg, rgba(255,255,255,0), #fff 34%);
+      }
+      .ctrl-close .sbtn.primary { width: 100%; font-size: 1.2rem; padding: 14px; border-radius: 16px; }
+      .sheet .row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+      .sbtn {
+        font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1rem;
+        border-radius: 13px; border: 3px solid #e8e2d2;
+        background: #f6f2e4; color: #23203a;
+        padding: 9px 16px; cursor: pointer; min-height: 46px;
+      }
+      .sbtn.sel { border-color: #1e88e5; background: #e3efff; }
+      .sbtn.primary { background: #17a83b; border-color: #17a83b; color: #fff; flex: 1; }
+      .secret-status {
+        margin-top: 14px; background: #f6f2e4; border-radius: 14px;
+        padding: 11px 14px; font-weight: 800; line-height: 1.45; font-size: .95rem;
+      }
+      .secret-status b { color: #e8261c; }
+      .switch-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        padding: 11px 0; border-bottom: 2px dashed #e8e2d2; font-weight: 800;
+      }
+      .switch {
+        position: relative; width: 54px; height: 34px; flex: none;
+        border: none; border-radius: 999px; cursor: pointer;
+        background: #ddd6c2; transition: background .15s; padding: 0;
+      }
+      .switch::after {
+        content: ""; position: absolute; top: 5px; left: 5px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.3);
+        transition: transform .15s;
+      }
+      .switch[aria-checked="true"] { background: #17a83b; }
+      .switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+      .winner-sheet { text-align: center; }
+      .trophy { width: 96px; margin: 0 auto 6px; display: block; filter: drop-shadow(0 10px 16px rgba(0,0,0,.3)); animation: floaty 2.6s ease-in-out infinite; }
+      .winner-sheet h2 { font-size: 1.9rem; }
+      .winner-sheet .sub { font-size: 1rem; }
+      #againBtn {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.35rem;
+        color: #fff; background: linear-gradient(180deg, #5ee06e, #17a83b 55%, #0d8a2e);
+        border: 3px solid #fff; border-radius: 999px;
+        padding: 12px 46px; cursor: pointer;
+        box-shadow: 0 7px 0 #075e1e, 0 16px 30px rgba(0,0,0,.35);
+      }
+      #againBtn:active { transform: translateY(5px); box-shadow: 0 2px 0 #075e1e; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .float-token, #startBtn, .token.movable .pawn, .dice-slot.awaiting::before { animation: none; }
+        .dice.rolling, .dice.landed, .confetti i { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- ===== HOME: keval START button ===== -->
+    <section id="startScreen" aria-label="Ludo home">
+      <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+      <div class="deco-board" aria-hidden="true"></div>
+      <div class="float-token t1" aria-hidden="true"></div>
+      <div class="float-token t2" aria-hidden="true"></div>
+      <div class="float-token t3" aria-hidden="true"></div>
+      <div class="float-token t4" aria-hidden="true"></div>
+
+      <div class="logo">
+        <svg class="crown" id="crown" viewBox="0 0 120 84" aria-hidden="true">
+          <path d="M8 70 L4 22 L36 44 L60 8 L84 44 L116 22 L112 70 Z" fill="#ffc907" stroke="#e09e00" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="8" y="66" width="104" height="13" rx="6" fill="#f7b500" stroke="#e09e00" stroke-width="3"/>
+          <circle cx="4" cy="18" r="8" fill="#ffc907" stroke="#e09e00" stroke-width="3"/>
+          <circle cx="60" cy="8" r="9" fill="#ffc907" stroke="#e09e00" stroke-width="3"/>
+          <circle cx="116" cy="18" r="8" fill="#ffc907" stroke="#e09e00" stroke-width="3"/>
+          <circle cx="34" cy="56" r="6" fill="#e8261c"/>
+          <circle cx="60" cy="50" r="7" fill="#1e88e5"/>
+          <circle cx="86" cy="56" r="6" fill="#0aa64a"/>
+        </svg>
+        <h1 aria-label="Ludo"><span class="l1">L</span><span class="l2">U</span><span class="l3">D</span><span class="l4">O</span></h1>
+        <div class="ribbon">KING</div>
+      </div>
+
+      <button id="startBtn"><span class="play-tri" aria-hidden="true"></span>START</button>
+    </section>
+
+    <!-- ===== GAME ===== -->
+    <main id="gameScreen" hidden aria-label="Ludo game">
+      <div class="player-row" id="rowTop"></div>
+      <div class="board-wrap">
+        <div id="board"></div>
+        <div id="toast" role="status"></div>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+      </div>
+      <div class="player-row" id="rowBottom"></div>
+    </main>
+
+    <!-- ===== CONTROLLER (chhupa hua) ===== -->
+    <div class="overlay" id="secretOverlay" hidden>
+      <div class="sheet" role="dialog" aria-label="Ludo controller">
+        <h2>🎮 Controller</h2>
+        <p class="sub">Number dabao — wo line (queue) me lag jayega, dice par wahi number aayega. Ek se zyada dabakar poori line bana sakte ho, jaise 6 → 6 → 1.</p>
+        <div class="ctrl-target" role="group" aria-label="Kiska dice control karna hai">
+          <button id="targetMine" class="sel-mine">🙋 Meri baari</button>
+          <button id="targetBots">🤖 Dushman (computer)</button>
+        </div>
+        <div class="secret-nums" id="secretNums"></div>
+        <div class="queue-box">
+          <div class="q-title" id="queueTitle">🙋 Mere agle number</div>
+          <div class="queue-chips" id="queueChips"></div>
+        </div>
+        <div class="row">
+          <button class="sbtn" id="queueUndo">↩ Ek hatao</button>
+          <button class="sbtn" id="queueClear">🗑 Line saaf</button>
+          <button class="sbtn" id="secretRandom">🎲 Random</button>
+        </div>
+        <div class="row">
+          <button class="sbtn" id="secretSix">Har baar 6 🔥</button>
+          <button class="sbtn" id="botsOne">Dushman ko har baar 1 😈</button>
+        </div>
+        <div class="secret-status" id="secretStatus"></div>
+        <div style="margin-top:6px">
+          <div class="switch-row">
+            <span id="repeatLabel">Har baar pehla number hi aaye</span>
+            <button class="switch" id="repeatToggle" role="switch" aria-checked="false" aria-label="Har baar pehla number hi aaye"></button>
+          </div>
+          <div class="switch-row">
+            <span>Number chunte hi controller band</span>
+            <button class="switch" id="autoCloseToggle" role="switch" aria-checked="false" aria-label="Number chunte hi controller band"></button>
+          </div>
+          <div class="switch-row">
+            <span>Awaaz</span>
+            <button class="switch" id="soundToggle" role="switch" aria-checked="true" aria-label="Awaaz"></button>
+          </div>
+          <div class="switch-row" style="border-bottom:none">
+            <span>Prank band hone me bacha time</span>
+            <b id="secretClock">2:00:00</b>
+          </div>
+        </div>
+        <div class="row">
+          <button class="sbtn" id="restartBtn">↺ Naya game</button>
+        </div>
+        <div class="ctrl-close">
+          <button class="sbtn primary" id="secretClose">Controller Chhupao 🙈</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== WINNER ===== -->
+    <div class="overlay" id="winnerOverlay" hidden>
+      <div class="sheet winner-sheet" role="dialog" aria-label="Winner">
+        <svg class="trophy" viewBox="0 0 120 120" aria-hidden="true">
+          <path d="M30 14 h60 v26 c0 22 -13 36 -30 36 c-17 0 -30 -14 -30 -36 Z" fill="#ffc907" stroke="#e09e00" stroke-width="4"/>
+          <path d="M30 22 C12 22 8 34 14 44 C19 52 28 54 34 52" fill="none" stroke="#e09e00" stroke-width="7" stroke-linecap="round"/>
+          <path d="M90 22 C108 22 112 34 106 44 C101 52 92 54 86 52" fill="none" stroke="#e09e00" stroke-width="7" stroke-linecap="round"/>
+          <path d="M60 30 l5.5 11.5 L78 43 l-9 8.8 L71 64 L60 58 L49 64 L51 51.8 L42 43 L54.5 41.5 Z" fill="#fff3c4"/>
+          <rect x="52" y="76" width="16" height="16" fill="#f7b500" stroke="#e09e00" stroke-width="3"/>
+          <rect x="36" y="92" width="48" height="13" rx="5" fill="#e8261c" stroke="#b30f08" stroke-width="3"/>
+        </svg>
+        <h2 id="winnerTitle">You Win!</h2>
+        <p class="sub" id="winnerSub"></p>
+        <button id="againBtn">▶ PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= Board ka naksha ================= */
+        var TRACK = [
+          [6,1],[6,2],[6,3],[6,4],[6,5],
+          [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+          [0,7],
+          [0,8],[1,8],[2,8],[3,8],[4,8],[5,8],
+          [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+          [7,14],
+          [8,14],[8,13],[8,12],[8,11],[8,10],[8,9],
+          [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+          [14,7],
+          [14,6],[13,6],[12,6],[11,6],[10,6],[9,6],
+          [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+          [7,0],
+          [6,0]
+        ];
+        var SAFE = { 0:1, 8:1, 13:1, 21:1, 26:1, 34:1, 39:1, 47:1 };
+
+        var PLAYERS = [
+          { name: "You",    color: "#e8261c", start: 39, base: [9,0],  home: [[13,7],[12,7],[11,7],[10,7],[9,7]],   entry: [14,7], arrow: "▲", dir: [0,1],  human: true,
+            skin: "#f2b183", hair: "#26221f", shirt: "#e8261c" },
+          { name: "Rohit",  color: "#0aa64a", start: 0,  base: [0,0],  home: [[7,1],[7,2],[7,3],[7,4],[7,5]],       entry: [7,0],  arrow: "▶", dir: [-1,0],
+            skin: "#c68642", hair: "#14100d", shirt: "#0aa64a" },
+          { name: "Sneha",  color: "#f7b500", start: 13, base: [0,9],  home: [[1,7],[2,7],[3,7],[4,7],[5,7]],       entry: [0,7],  arrow: "▼", dir: [0,-1],
+            skin: "#ffcf9e", hair: "#4a2410", shirt: "#f7b500" },
+          { name: "Arjun",  color: "#1e88e5", start: 26, base: [9,9],  home: [[7,13],[7,12],[7,11],[7,10],[7,9]],   entry: [7,14], arrow: "◀", dir: [1,0],
+            skin: "#a0662c", hair: "#0d0b09", shirt: "#1e88e5" }
+        ];
+
+        var PRANK_MS = 2 * 60 * 60 * 1000;
+        var startedAt = Date.now();
+        var prankExpired = false;
+
+        function freshState() {
+          return {
+            tokens: PLAYERS.map(function () { return [-1, -1, -1, -1]; }),
+            turn: 0,
+            phase: "roll",
+            dice: 6,
+            sixStreak: 0,
+            movable: []
+          };
+        }
+        var state = freshState();
+        var secret = { target: "mine", mine: [], bots: [], repeatMine: false, repeatBots: false, autoClose: false };
+
+        /* ================= DOM ================= */
+        var $ = function (id) { return document.getElementById(id); };
+        var boardEl = $("board"), toastEl = $("toast"), confettiEl = $("confetti");
+        var PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+
+        function drawDice(el, value) {
+          el.innerHTML = "";
+          for (var i = 0; i < 9; i++) {
+            var pip = document.createElement("span");
+            pip.className = "pip" + (PIPS[value].indexOf(i) !== -1 ? " on" + (value === 1 ? " red-pip" : "") : "");
+            el.appendChild(pip);
+          }
+        }
+
+        function avatarSVG(p) {
+          return '<svg viewBox="0 0 60 60" aria-hidden="true">' +
+            '<rect width="60" height="60" fill="' + p.shirt + '"/>' +
+            '<circle cx="30" cy="27" r="15" fill="' + p.skin + '"/>' +
+            '<path d="M15 27 a15 15 0 0 1 30 0 l0 -4 a15 12 0 0 0 -30 0 Z" fill="' + p.hair + '"/>' +
+            '<circle cx="24.5" cy="28" r="2.1" fill="#26221f"/><circle cx="35.5" cy="28" r="2.1" fill="#26221f"/>' +
+            '<path d="M24 35 q6 5 12 0" fill="none" stroke="#26221f" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<path d="M12 60 q4 -13 18 -13 q14 0 18 13 Z" fill="' + p.shirt + '" stroke="rgba(0,0,0,.18)" stroke-width="2"/>' +
+            '</svg>';
+        }
+
+        (function buildBoard() {
+          var homeCell = {}, startCell = {}, entryCell = {};
+          PLAYERS.forEach(function (p) {
+            p.home.forEach(function (rc) { homeCell[rc[0] + "," + rc[1]] = p.color; });
+            var s = TRACK[p.start];
+            startCell[s[0] + "," + s[1]] = p.color;
+            entryCell[p.entry[0] + "," + p.entry[1]] = p;
+          });
+          var safeCell = {};
+          Object.keys(SAFE).forEach(function (idx) {
+            var rc = TRACK[idx];
+            safeCell[rc[0] + "," + rc[1]] = true;
+          });
+
+          for (var r = 0; r < 15; r++) {
+            for (var c = 0; c < 15; c++) {
+              var inArm = (r >= 6 && r <= 8) || (c >= 6 && c <= 8);
+              var inCenter = r >= 6 && r <= 8 && c >= 6 && c <= 8;
+              if (!inArm || inCenter) continue;
+              var key = r + "," + c;
+              var cell = document.createElement("div");
+              cell.className = "cell";
+              cell.style.left = (c * 100 / 15) + "%";
+              cell.style.top = (r * 100 / 15) + "%";
+              if (homeCell[key]) cell.style.background = homeCell[key];
+              if (startCell[key]) {
+                cell.style.background = startCell[key];
+                cell.classList.add("start-cell");
+                cell.innerHTML = '<span class="star">★</span>';
+              } else if (entryCell[key]) {
+                cell.style.background = entryCell[key].color;
+                cell.innerHTML = '<span class="arrow">' + entryCell[key].arrow + "</span>";
+              } else if (safeCell[key]) {
+                cell.innerHTML = '<span class="star">☆</span>';
+              }
+              boardEl.appendChild(cell);
+            }
+          }
+
+          PLAYERS.forEach(function (p) {
+            var base = document.createElement("div");
+            base.className = "base";
+            base.style.left = (p.base[1] * 100 / 15) + "%";
+            base.style.top = (p.base[0] * 100 / 15) + "%";
+            base.style.background = p.color;
+            base.style.setProperty("--bc", p.color);
+            var inset = document.createElement("div");
+            inset.className = "inset";
+            [[26,26],[74,26],[26,74],[74,74]].forEach(function (xy) {
+              var ring = document.createElement("div");
+              ring.className = "ring";
+              ring.style.left = xy[0] + "%";
+              ring.style.top = xy[1] + "%";
+              inset.appendChild(ring);
+            });
+            base.appendChild(inset);
+            boardEl.appendChild(base);
+          });
+
+          var center = document.createElement("div");
+          center.className = "center-home";
+          boardEl.appendChild(center);
+        })();
+
+        var cards = [], diceSlots = [], tokenEls = [];
+        var diceEl = document.createElement("button");
+        diceEl.className = "dice";
+        diceEl.setAttribute("aria-label", "Dice ghumao");
+        drawDice(diceEl, 6);
+
+        (function buildCards() {
+          var layout = [ { row: "rowTop", players: [1, 2] }, { row: "rowBottom", players: [0, 3] } ];
+          layout.forEach(function (group) {
+            group.players.forEach(function (pi, i) {
+              var p = PLAYERS[pi];
+              var card = document.createElement("div");
+              card.className = "card" + (i === 1 ? " right" : "");
+              card.style.setProperty("--pc", p.color);
+              card.innerHTML =
+                '<button class="avatar" aria-label="' + p.name + '">' + avatarSVG(p) + "</button>" +
+                '<div class="who"><div class="name">' + p.name + '</div><div class="meta"></div></div>' +
+                '<div class="dice-slot"></div>';
+              $(group.row).appendChild(card);
+              cards[pi] = card;
+              diceSlots[pi] = card.querySelector(".dice-slot");
+              if (p.human) {
+                var av = card.querySelector(".avatar");
+                av.addEventListener("click", secretTap);
+                var pressTimer = null;
+                av.addEventListener("pointerdown", function () {
+                  pressTimer = setTimeout(function () { tapCount = 0; openController(); }, 650);
+                });
+                ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+                  av.addEventListener(ev, function () { clearTimeout(pressTimer); });
+                });
+              }
+            });
+          });
+        })();
+
+        (function buildTokens() {
+          PLAYERS.forEach(function (p, pi) {
+            tokenEls[pi] = [];
+            for (var ti = 0; ti < 4; ti++) {
+              (function (pi, ti) {
+                var t = document.createElement("button");
+                t.className = "token";
+                t.style.setProperty("--tc", PLAYERS[pi].color);
+                t.setAttribute("aria-label", PLAYERS[pi].name + " ki goti " + (ti + 1));
+                t.innerHTML = '<span class="pawn"></span>';
+                t.addEventListener("click", function () { onTokenTap(pi, ti); });
+                boardEl.appendChild(t);
+                tokenEls[pi][ti] = t;
+              })(pi, ti);
+            }
+          });
+        })();
+
+        /* ================= Jagah ================= */
+        function tokenXY(pi, ti) {
+          var p = PLAYERS[pi];
+          var prog = state.tokens[pi][ti];
+          if (prog === -1) {
+            return {
+              x: p.base[1] + (ti % 2 === 0 ? 2 : 4),
+              y: p.base[0] + (ti < 2 ? 2 : 4),
+              base: true
+            };
+          }
+          if (prog <= 50) {
+            var rc = TRACK[(p.start + prog) % 52];
+            return { x: rc[1] + 0.5, y: rc[0] + 0.5 };
+          }
+          if (prog <= 55) {
+            var hc = p.home[prog - 51];
+            return { x: hc[1] + 0.5, y: hc[0] + 0.5 };
+          }
+          var perp = [p.dir[1], p.dir[0]];
+          var off = (ti - 1.5) * 0.42;
+          return {
+            x: 7.5 + p.dir[0] * 0.62 + perp[0] * off,
+            y: 7.5 + p.dir[1] * 0.62 + perp[1] * off,
+            finished: true
+          };
+        }
+
+        function renderTokens() {
+          var groups = {}, pos = [];
+          PLAYERS.forEach(function (p, pi) {
+            pos[pi] = [];
+            for (var ti = 0; ti < 4; ti++) {
+              var xy = tokenXY(pi, ti);
+              pos[pi][ti] = xy;
+              var key = xy.x.toFixed(2) + "," + xy.y.toFixed(2);
+              (groups[key] = groups[key] || []).push([pi, ti]);
+            }
+          });
+          var offsets = [[0,0],[-7,-3],[7,-3],[-7,5],[7,5],[0,-8],[-11,1],[11,1]];
+          PLAYERS.forEach(function (p, pi) {
+            for (var ti = 0; ti < 4; ti++) {
+              var xy = pos[pi][ti];
+              var group = groups[xy.x.toFixed(2) + "," + xy.y.toFixed(2)];
+              var idx = 0;
+              for (var g = 0; g < group.length; g++) {
+                if (group[g][0] === pi && group[g][1] === ti) idx = g;
+              }
+              var el = tokenEls[pi][ti];
+              var off = group.length > 1 ? offsets[Math.min(idx + 1, offsets.length - 1)] : offsets[0];
+              el.style.left = (xy.x * 100 / 15) + "%";
+              el.style.top = (xy.y * 100 / 15) + "%";
+              el.style.setProperty("--ox", off[0] + "px");
+              el.style.setProperty("--oy", off[1] + "px");
+              el.style.setProperty("--sc", xy.base ? 1.22 : xy.finished ? 0.72 : group.length > 1 ? 0.8 : 1);
+              el.style.setProperty("--ty", (xy.base || xy.finished) ? "-50%" : "-72%");
+              el.style.zIndex = 5 + Math.round(xy.y);
+              var movable = state.phase === "move" && state.turn === pi &&
+                state.movable.indexOf(ti) !== -1 && PLAYERS[pi].human;
+              el.classList.toggle("movable", movable);
+              if (movable) el.style.zIndex = 30;
+            }
+          });
+        }
+
+        function renderCards() {
+          PLAYERS.forEach(function (p, pi) {
+            var finished = state.tokens[pi].filter(function (t) { return t === 56; }).length;
+            var meta = cards[pi].querySelector(".meta");
+            if (state.phase === "over") meta.textContent = "★ " + finished + "/4 home";
+            else if (pi === state.turn) meta.textContent = p.human ? "Your turn!" : "Playing…";
+            else meta.textContent = "★ " + finished + "/4 home";
+            cards[pi].classList.toggle("active", pi === state.turn && state.phase !== "over");
+            diceSlots[pi].classList.toggle("awaiting",
+              pi === state.turn && p.human && state.phase === "roll");
+          });
+          diceSlots[state.turn].appendChild(diceEl);
+          diceEl.disabled = !(PLAYERS[state.turn].human && state.phase === "roll");
+        }
+
+        function render() { renderTokens(); renderCards(); }
+
+        var toastTimer = null;
+        function toast(html, ms) {
+          toastEl.innerHTML = html;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 1700);
+        }
+
+        /* ================= Awaaz ================= */
+        var audioCtx = null;
+        function beep(freq, dur, type, vol) {
+          if ($("soundToggle").getAttribute("aria-checked") !== "true") return;
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type || "square";
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.07));
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + (dur || 0.07) + 0.02);
+          } catch (e) { /* awaaz na aaye to bhi game chalega */ }
+        }
+        function fanfare() { [523, 659, 784].forEach(function (f, i) { setTimeout(function () { beep(f, 0.14, "triangle", 0.09); }, i * 110); }); }
+        function burst() {
+          var colors = ["#e8261c", "#0aa64a", "#f7b500", "#1e88e5"];
+          for (var i = 0; i < 40; i++) {
+            var piece = document.createElement("i");
+            var angle = Math.random() * Math.PI * 2;
+            var dist = 90 + Math.random() * 190;
+            piece.style.background = colors[i % 4];
+            piece.style.setProperty("--tx", Math.cos(angle) * dist + "px");
+            piece.style.setProperty("--ty", (Math.sin(angle) * dist - 70) + "px");
+            piece.style.setProperty("--rot", (Math.random() * 540 - 270) + "deg");
+            confettiEl.appendChild(piece);
+            (function (el) { setTimeout(function () { el.remove(); }, 1150); })(piece);
+          }
+        }
+
+        /* ================= Game ke niyam ================= */
+        function trackIndex(pi, prog) { return (PLAYERS[pi].start + prog) % 52; }
+
+        function opponentsAt(pi, tIdx) {
+          var found = [];
+          PLAYERS.forEach(function (p, op) {
+            if (op === pi) return;
+            state.tokens[op].forEach(function (prog, ti) {
+              if (prog >= 0 && prog <= 50 && trackIndex(op, prog) === tIdx) found.push([op, ti]);
+            });
+          });
+          return found;
+        }
+
+        function movableTokens(pi, roll) {
+          var list = [];
+          state.tokens[pi].forEach(function (prog, ti) {
+            if (prog === 56) return;
+            if (prog === -1) { if (roll === 6) list.push(ti); return; }
+            var target = prog + roll;
+            if (target > 56) return;
+            if (target <= 50) {
+              var tIdx = trackIndex(pi, target);
+              if (!SAFE[tIdx]) {
+                var counts = {};
+                opponentsAt(pi, tIdx).forEach(function (o) { counts[o[0]] = (counts[o[0]] || 0) + 1; });
+                for (var k in counts) if (counts[k] >= 2) return;
+              }
+            }
+            list.push(ti);
+          });
+          return list;
+        }
+
+        function nextDiceValue(pi) {
+          if (!prankExpired) {
+            var key = PLAYERS[pi].human ? "mine" : "bots";
+            var queue = secret[key];
+            if (queue.length) {
+              var v = queue[0];
+              var repeat = key === "mine" ? secret.repeatMine : secret.repeatBots;
+              if (!repeat) queue.shift();
+              refreshSecret();
+              return v;
+            }
+          }
+          return 1 + Math.floor(Math.random() * 6);
+        }
+
+        function beginTurn() {
+          state.phase = "roll";
+          state.movable = [];
+          render();
+          if (PLAYERS[state.turn].human) {
+            toast("Your turn — tap the dice!");
+          } else {
+            setTimeout(rollDice, 750 + Math.random() * 450);
+          }
+        }
+
+        function rollDice() {
+          if (state.phase !== "roll") return;
+          state.phase = "rolling";
+          renderCards();
+          diceEl.classList.remove("landed");
+          diceEl.classList.add("rolling");
+          if (navigator.vibrate && PLAYERS[state.turn].human) navigator.vibrate(35);
+
+          var finalValue = nextDiceValue(state.turn);
+          var ticks = 0;
+          var iv = setInterval(function () {
+            drawDice(diceEl, 1 + Math.floor(Math.random() * 6));
+            beep(170 + Math.random() * 230, 0.045);
+            if (++ticks >= 9) {
+              clearInterval(iv);
+              diceEl.classList.remove("rolling");
+              drawDice(diceEl, finalValue);
+              diceEl.classList.add("landed");
+              beep(135, 0.08);
+              onRolled(finalValue);
+            }
+          }, 72);
+        }
+
+        function onRolled(value) {
+          var pi = state.turn;
+          var p = PLAYERS[pi];
+          state.dice = value;
+          if (navigator.vibrate && p.human) navigator.vibrate(value === 6 ? [55, 40, 85] : 55);
+
+          if (value === 6) {
+            state.sixStreak++;
+            if (state.sixStreak >= 3) {
+              toast("<b>Three 6s!</b> " + (p.human ? "Your" : p.name + "'s") + " turn skipped");
+              state.sixStreak = 0;
+              state.phase = "moving";
+              render();
+              setTimeout(function () { passTurn(false); }, 1300);
+              return;
+            }
+            toast(p.human ? "<b>Six!</b> Ek aur baari milegi" : "<b>" + p.name + "</b> rolled a 6!");
+            fanfare();
+          }
+
+          state.movable = movableTokens(pi, value);
+          if (!state.movable.length) {
+            toast(p.human ? "No move possible!" : p.name + " can't move");
+            state.phase = "moving";
+            render();
+            setTimeout(function () { passTurn(value === 6); }, 1150);
+            return;
+          }
+
+          state.phase = "move";
+          render();
+          if (!p.human) {
+            setTimeout(function () { doMove(pi, chooseBotMove(pi, value), value); }, 620);
+          } else if (state.movable.length === 1) {
+            setTimeout(function () {
+              if (state.phase === "move" && state.turn === pi) doMove(pi, state.movable[0], value);
+            }, 520);
+          } else {
+            toast("Tap a glowing token");
+          }
+        }
+
+        function onTokenTap(pi, ti) {
+          if (state.phase !== "move" || state.turn !== pi || !PLAYERS[pi].human) return;
+          if (state.movable.indexOf(ti) === -1) return;
+          doMove(pi, ti, state.dice);
+        }
+
+        function doMove(pi, ti, roll) {
+          state.phase = "moving";
+          state.movable = [];
+          render();
+          var prog = state.tokens[pi][ti];
+
+          if (prog === -1) {
+            state.tokens[pi][ti] = 0;
+            beep(660, 0.1, "triangle", 0.08);
+            render();
+            setTimeout(function () { afterMove(pi, ti, roll, false); }, 330);
+            return;
+          }
+
+          var stepsLeft = roll;
+          var stepIv = setInterval(function () {
+            state.tokens[pi][ti]++;
+            beep(420 + (roll - stepsLeft) * 40, 0.05, "triangle", 0.06);
+            renderTokens();
+            if (--stepsLeft <= 0) {
+              clearInterval(stepIv);
+              setTimeout(function () { finishLanding(pi, ti, roll); }, 190);
+            }
+          }, 185);
+        }
+
+        function finishLanding(pi, ti, roll) {
+          var prog = state.tokens[pi][ti];
+          var captured = false;
+
+          if (prog <= 50) {
+            var tIdx = trackIndex(pi, prog);
+            if (!SAFE[tIdx]) {
+              var victims = opponentsAt(pi, tIdx);
+              if (victims.length) {
+                captured = true;
+                victims.forEach(function (v) {
+                  var el = tokenEls[v[0]][v[1]];
+                  el.classList.add("captured");
+                  setTimeout(function () { el.classList.remove("captured"); }, 600);
+                  state.tokens[v[0]][v[1]] = -1;
+                });
+                beep(190, 0.22, "sawtooth", 0.09);
+                setTimeout(function () { beep(120, 0.25, "sawtooth", 0.09); }, 130);
+                if (navigator.vibrate) navigator.vibrate([70, 40, 70]);
+                var victimName = PLAYERS[victims[0][0]].human ? "your" : PLAYERS[victims[0][0]].name + "'s";
+                toast("<b>" + (PLAYERS[pi].human ? "You" : PLAYERS[pi].name) + "</b> captured " + victimName + " token!");
+                render();
+              }
+            }
+          }
+          if (prog === 56) {
+            toast(PLAYERS[pi].human ? "<b>Token home!</b> Ek aur baari" : "<b>" + PLAYERS[pi].name + "</b> got a token home!");
+            fanfare();
+          }
+          setTimeout(function () { afterMove(pi, ti, roll, captured); }, captured ? 650 : 60);
+        }
+
+        function afterMove(pi, ti, roll, captured) {
+          var won = state.tokens[pi].every(function (t) { return t === 56; });
+          if (won) {
+            state.phase = "over";
+            render();
+            burst(); fanfare();
+            setTimeout(burst, 450);
+            $("winnerTitle").textContent = PLAYERS[pi].human ? "🏆 You Win!" : PLAYERS[pi].name + " Wins!";
+            $("winnerSub").textContent = PLAYERS[pi].human
+              ? "Saari gotiyan ghar pahunch gayi. Badhai ho, champion!"
+              : PLAYERS[pi].name + " ki saari gotiyan ghar pahunch gayi. Ek aur game?";
+            $("winnerOverlay").hidden = false;
+            return;
+          }
+          var extra = roll === 6 || captured || state.tokens[pi][ti] === 56;
+          if (roll !== 6) state.sixStreak = 0;
+          passTurn(extra);
+        }
+
+        function passTurn(extra) {
+          if (!extra) {
+            state.turn = (state.turn + 1) % 4;
+            state.sixStreak = 0;
+          }
+          beginTurn();
+        }
+
+        function chooseBotMove(pi, roll) {
+          var best = state.movable[0], bestScore = -Infinity;
+          state.movable.forEach(function (ti) {
+            var prog = state.tokens[pi][ti];
+            var score = Math.random() * 6;
+            if (prog === -1) {
+              score += 46;
+            } else {
+              var target = prog + roll;
+              score += target * 0.35;
+              if (target === 56) score += 100;
+              if (target >= 51 && target <= 55) score += 26;
+              if (target <= 50) {
+                var tIdx = trackIndex(pi, target);
+                if (SAFE[tIdx]) score += 30;
+                else {
+                  if (opponentsAt(pi, tIdx).length) score += 85;
+                  for (var d = 1; d <= 6; d++) {
+                    if (opponentsAt(pi, (tIdx - d + 52) % 52).length) { score -= 22; break; }
+                  }
+                }
+                state.tokens[pi].forEach(function (other, oi) {
+                  if (oi !== ti && other >= 0 && other <= 50 && trackIndex(pi, other) === tIdx) score += 16;
+                });
+              }
+              if (prog <= 50 && !SAFE[trackIndex(pi, prog)]) {
+                for (var d2 = 1; d2 <= 6; d2++) {
+                  if (opponentsAt(pi, (trackIndex(pi, prog) - d2 + 52) % 52).length) { score += 24; break; }
+                }
+              }
+            }
+            if (score > bestScore) { bestScore = score; best = ti; }
+          });
+          return best;
+        }
+
+        diceEl.addEventListener("click", function () {
+          if (PLAYERS[state.turn].human && state.phase === "roll") rollDice();
+        });
+
+        /* ================= Start / restart ================= */
+        function startGame() {
+          state = freshState();
+          drawDice(diceEl, 6);
+          $("startScreen").hidden = true;
+          $("gameScreen").hidden = false;
+          $("winnerOverlay").hidden = true;
+          render();
+          beginTurn();
+        }
+        $("startBtn").addEventListener("click", function () {
+          beep(660, 0.1, "triangle", 0.08);
+          startGame();
+        });
+        $("againBtn").addEventListener("click", startGame);
+        $("restartBtn").addEventListener("click", function () {
+          $("secretOverlay").hidden = true;
+          startGame();
+        });
+
+        /* ================= Secret controller ================= */
+        var secretBtns = [];
+        (function buildSecret() {
+          var wrap = $("secretNums");
+          for (var n = 1; n <= 6; n++) {
+            (function (value) {
+              var b = document.createElement("button");
+              b.className = "secret-num";
+              b.setAttribute("aria-label", "Number " + value + " line me lagao");
+              drawDice(b, value);
+              var label = document.createElement("span");
+              label.className = "num-label";
+              label.textContent = value;
+              b.appendChild(label);
+              var badge = document.createElement("span");
+              badge.className = "count-badge";
+              badge.hidden = true;
+              b.appendChild(badge);
+              b.addEventListener("click", function () {
+                if (prankExpired) { refreshSecret(); return; }
+                secret[secret.target].push(value);
+                beep(520 + value * 60, 0.07, "triangle", 0.07);
+                if (navigator.vibrate) navigator.vibrate(30);
+                refreshSecret();
+                if (secret.autoClose) {
+                  setTimeout(function () { $("secretOverlay").hidden = true; }, 260);
+                }
+              });
+              wrap.appendChild(b);
+              secretBtns.push(b);
+            })(n);
+          }
+        })();
+
+        function queueText(queue, repeat) {
+          if (!queue.length) return "random 🎲";
+          return queue.join(" → ") + (repeat ? " (har baar pehla hi)" : "");
+        }
+
+        function refreshSecret() {
+          var mine = secret.target === "mine";
+          $("targetMine").className = mine ? "sel-mine" : "";
+          $("targetBots").className = mine ? "" : "sel-bots";
+          var queue = secret[secret.target];
+          secretBtns.forEach(function (b, i) {
+            var count = queue.filter(function (v) { return v === i + 1; }).length;
+            b.classList.toggle("sel", count > 0);
+            var badge = b.querySelector(".count-badge");
+            badge.hidden = count === 0;
+            badge.textContent = "×" + count;
+          });
+          $("queueTitle").textContent = mine ? "🙋 Mere agle number" : "🤖 Dushman ke agle number";
+          var chips = $("queueChips");
+          chips.innerHTML = "";
+          if (!queue.length) {
+            var empty = document.createElement("span");
+            empty.className = "q-empty";
+            empty.textContent = "Line khaali hai — dice random aayega. Upar se number dabao.";
+            chips.appendChild(empty);
+          } else {
+            queue.forEach(function (v, i) {
+              if (i > 0) {
+                var arrow = document.createElement("span");
+                arrow.className = "q-arrow";
+                arrow.textContent = "›";
+                chips.appendChild(arrow);
+              }
+              var chip = document.createElement("span");
+              chip.className = "q-chip" + (i === 0 ? " first" : "");
+              drawDice(chip, v);
+              chips.appendChild(chip);
+            });
+          }
+          $("repeatToggle").setAttribute("aria-checked",
+            (mine ? secret.repeatMine : secret.repeatBots) ? "true" : "false");
+          $("repeatLabel").textContent = mine
+            ? "Meri baari me har baar pehla number"
+            : "Dushman ki baari me har baar pehla number";
+          var status = $("secretStatus");
+          if (prankExpired) {
+            status.innerHTML = "Prank mode <b>band</b> ho gaya hai (2 ghante pure). Dice ab bilkul random hai.";
+          } else {
+            status.innerHTML = "🙋 Meri line: <b>" + queueText(secret.mine, secret.repeatMine) + "</b><br>" +
+              "🤖 Dushman ki line: <b>" + queueText(secret.bots, secret.repeatBots) + "</b>";
+          }
+        }
+
+        $("targetMine").addEventListener("click", function () { secret.target = "mine"; refreshSecret(); });
+        $("targetBots").addEventListener("click", function () { secret.target = "bots"; refreshSecret(); });
+        $("queueUndo").addEventListener("click", function () { secret[secret.target].pop(); refreshSecret(); });
+        $("queueClear").addEventListener("click", function () {
+          secret[secret.target] = [];
+          if (secret.target === "mine") secret.repeatMine = false; else secret.repeatBots = false;
+          refreshSecret();
+        });
+        $("secretRandom").addEventListener("click", function () {
+          secret.mine = []; secret.bots = [];
+          secret.repeatMine = false; secret.repeatBots = false;
+          refreshSecret();
+        });
+        $("secretSix").addEventListener("click", function () {
+          secret.target = "mine"; secret.mine = [6]; secret.repeatMine = true;
+          refreshSecret();
+        });
+        $("botsOne").addEventListener("click", function () {
+          secret.target = "bots"; secret.bots = [1]; secret.repeatBots = true;
+          refreshSecret();
+        });
+        $("repeatToggle").addEventListener("click", function () {
+          if (secret.target === "mine") secret.repeatMine = !secret.repeatMine;
+          else secret.repeatBots = !secret.repeatBots;
+          refreshSecret();
+        });
+        $("autoCloseToggle").addEventListener("click", function () {
+          secret.autoClose = !secret.autoClose;
+          this.setAttribute("aria-checked", secret.autoClose ? "true" : "false");
+        });
+        $("soundToggle").addEventListener("click", function () {
+          var on = this.getAttribute("aria-checked") === "true";
+          this.setAttribute("aria-checked", on ? "false" : "true");
+        });
+        $("secretClose").addEventListener("click", function () { $("secretOverlay").hidden = true; });
+
+        function openController() {
+          refreshSecret();
+          $("secretOverlay").hidden = false;
+          if (navigator.vibrate) navigator.vibrate(40);
+        }
+        var tapCount = 0, tapTimer = null;
+        function secretTap() {
+          tapCount++;
+          clearTimeout(tapTimer);
+          tapTimer = setTimeout(function () { tapCount = 0; }, 1600);
+          if (tapCount >= 3) { tapCount = 0; openController(); }
+        }
+        $("crown").addEventListener("click", secretTap);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "c" || e.key === "C") {
+            if ($("secretOverlay").hidden) openController();
+            else $("secretOverlay").hidden = true;
+          }
+        });
+
+        setInterval(function () {
+          var left = PRANK_MS - (Date.now() - startedAt);
+          if (left <= 0) {
+            if (!prankExpired) {
+              prankExpired = true;
+              secret.mine = []; secret.bots = [];
+              refreshSecret();
+            }
+            $("secretClock").textContent = "0:00:00";
+            return;
+          }
+          var s = Math.floor(left / 1000);
+          var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+          $("secretClock").textContent = h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+        }, 1000);
+
+        refreshSecret();
+        render();
+      })();
+    </script>
+  </body>
+</html>
