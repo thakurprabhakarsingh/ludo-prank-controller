@@ -463,6 +463,68 @@
         padding: 11px 14px; font-weight: 800; line-height: 1.45; font-size: .95rem;
       }
       .secret-status b { color: #e8261c; }
+      .remote-box {
+        margin: 0 0 14px; background: #171038; color: #fff;
+        border-radius: 16px; padding: 13px;
+      }
+      .remote-box .r-title {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.02rem;
+        color: #ffe27a;
+      }
+      .remote-box .r-note { color: rgba(255,255,255,.78); font-weight: 800; font-size: .88rem; line-height: 1.45; margin-top: 3px; }
+      .remote-code-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+      .remote-code {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.9rem;
+        letter-spacing: .22em; background: #fff; color: #171038;
+        border-radius: 13px; padding: 4px 8px 4px 16px; min-width: 168px; text-align: center;
+      }
+      .remote-status { font-weight: 900; font-size: .95rem; }
+      .remote-status.on { color: #5ee06e; }
+      .remote-status.wait { color: #ffe27a; }
+      .remote-status.off { color: #ff8a80; }
+      .remote-new {
+        border: none; border-radius: 999px; cursor: pointer; min-height: 42px;
+        background: #ffe27a; color: #171038; padding: 8px 14px;
+        font-family: "Nunito", system-ui, sans-serif; font-weight: 900; font-size: .92rem;
+      }
+      .goti-guide {
+        margin-top: 14px; background: #fff8e6; border: 3px solid #ffe27a;
+        border-radius: 16px; padding: 11px 13px;
+      }
+      .goti-guide .g-title {
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        font-size: 1rem; color: #23203a;
+      }
+      .goti-guide .g-sub { color: #6d6884; font-weight: 800; font-size: .86rem; margin-top: 2px; }
+      .g-row { display: flex; gap: 10px; padding: 10px 0; border-top: 2px dashed #f0dfae; }
+      .g-badge {
+        width: 34px; height: 34px; flex: none; border-radius: 50%;
+        background: radial-gradient(circle at 34% 26%, #ff8a80, #e8261c 60%, #a3120b);
+        color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+        display: grid; place-items: center;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1rem;
+      }
+      .g-body { flex: 1; min-width: 0; }
+      .g-name { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1rem; }
+      .g-halat { color: #6d6884; font-weight: 800; font-size: .88rem; line-height: 1.4; }
+      .g-halat .khatra { color: #c62828; }
+      .g-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+      .g-btn {
+        border: none; border-radius: 999px; cursor: pointer; min-height: 42px;
+        background: #171038; color: #fff; padding: 8px 13px;
+        font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: .9rem;
+        box-shadow: 0 3px 0 rgba(23,16,56,.45);
+      }
+      .g-btn b { color: #ffe27a; font-size: 1.02rem; }
+      .g-btn:active { transform: translateY(3px); box-shadow: none; }
+      .g-btn:disabled { opacity: .45; cursor: default; }
+      .g-none { color: #6d6884; font-weight: 800; font-size: .9rem; margin-top: 5px; }
+      .token .pawn-num {
+        position: absolute; left: 50%; top: 17%; transform: translateX(-50%);
+        font-family: "Fredoka", sans-serif; font-weight: 700; line-height: 1;
+        font-size: clamp(9px, 2.6vw, 13px); color: #23203a; z-index: 2;
+        pointer-events: none;
+      }
       .switch-row {
         display: flex; align-items: center; justify-content: space-between; gap: 14px;
         padding: 11px 0; border-bottom: 2px dashed #e8e2d2; font-weight: 800;
@@ -545,6 +607,15 @@
       <div class="sheet" role="dialog" aria-label="Ludo controller">
         <h2>🎮 Controller</h2>
         <p class="sub">Number dabao — wo line (queue) me lag jayega, dice par wahi number aayega. Ek se zyada dabakar poori line bana sakte ho, jaise 6 → 6 → 1.</p>
+        <div class="remote-box">
+          <div class="r-title">Dusre phone se controller jodo</div>
+          <div class="r-note">Game is phone par chalega. Dusre phone me Ludo Controller app kholo aur ye code daalo. Dono phone me internet hona chahiye.</div>
+          <div class="remote-code-row">
+            <div class="remote-code" id="remoteCode">------</div>
+            <div class="remote-status wait" id="remoteStatus">Code ban raha hai…</div>
+            <button class="remote-new" id="remoteNewCode" type="button">Naya code</button>
+          </div>
+        </div>
         <div class="ctrl-target" role="group" aria-label="Kiska dice control karna hai">
           <button id="targetMine" class="sel-mine">🙋 Meri baari</button>
           <button id="targetBots">🤖 Dushman (computer)</button>
@@ -553,6 +624,11 @@
         <div class="queue-box">
           <div class="q-title" id="queueTitle">🙋 Mere agle number</div>
           <div class="queue-chips" id="queueChips"></div>
+        </div>
+        <div class="goti-guide" id="gotiGuide">
+          <div class="g-title">Meri gotiyan — kis ko kitna number chahiye</div>
+          <div class="g-sub">Board par laal goti ke safed gole me uska number likha hai. Neeche wala button dabate hi wo number tumhari line me lag jayega.</div>
+          <div id="gotiRows"></div>
         </div>
         <div class="row">
           <button class="sbtn" id="queueUndo">↩ Ek hatao</button>
@@ -608,6 +684,7 @@
       </div>
     </div>
 
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script>
       (function () {
         "use strict";
@@ -792,7 +869,9 @@
                 t.className = "token";
                 t.style.setProperty("--tc", PLAYERS[pi].color);
                 t.setAttribute("aria-label", PLAYERS[pi].name + " ki goti " + (ti + 1));
-                t.innerHTML = '<span class="pawn"></span>';
+                t.innerHTML = '<span class="pawn">' +
+                  (p.human ? '<span class="pawn-num">' + (ti + 1) + "</span>" : "") +
+                  "</span>";
                 t.addEventListener("click", function () { onTokenTap(pi, ti); });
                 boardEl.appendChild(t);
                 tokenEls[pi][ti] = t;
@@ -1239,6 +1318,254 @@
           return queue.join(" → ") + (repeat ? " (har baar pehla hi)" : "");
         }
 
+        /* Har goti ko kitna number chahiye — controller me salah */
+        function gotiSalah(ti) {
+          var prog = state.tokens[0][ti];
+          if (prog === -1) {
+            return { halat: "Ghar ke andar hai.",
+              salah: [{ num: 6, text: "bahar nikaalne ke liye", khaas: true }] };
+          }
+          if (prog === 56) {
+            return { halat: "Ghar pahunch gayi hai.", salah: [] };
+          }
+          if (prog >= 51) {
+            return { halat: "Ghar wali gali me hai, bas " + (56 - prog) + " kadam bache hain.",
+              salah: [{ num: 56 - prog, text: "ghar pahunchne ke liye", khaas: true }] };
+          }
+          var myTrack = trackIndex(0, prog);
+          var safeNow = !!SAFE[myTrack];
+          var halat = safeNow
+            ? "Safe jagah par hai, ise koi maar nahi sakta."
+            : "Board par hai, ghar se " + (56 - prog) + " kadam door hai.";
+          var salah = [], dekha = {};
+          function jodo(num, text, khaas) {
+            var key = num + "|" + text;
+            if (dekha[key]) return;
+            dekha[key] = true;
+            salah.push({ num: num, text: text, khaas: !!khaas });
+          }
+          /* dushman ko maarne wala number */
+          PLAYERS.forEach(function (p, op) {
+            if (op === 0) return;
+            state.tokens[op].forEach(function (opProg) {
+              if (opProg < 0 || opProg > 50) return;
+              var oppTrack = trackIndex(op, opProg);
+              var d = (oppTrack - myTrack + 52) % 52;
+              if (d < 1 || d > 6 || prog + d > 50 || SAFE[oppTrack]) return;
+              var usiJagah = opponentsAt(0, oppTrack)
+                .filter(function (o) { return o[0] === op; }).length;
+              if (usiJagah >= 2) return;
+              jodo(d, p.name + " ki goti maarne ke liye", true);
+            });
+          });
+          /* seedha ghar pahunchne wala number */
+          if (56 - prog <= 6) jodo(56 - prog, "seedha ghar pahunchne ke liye", true);
+          /* safe jagah par pahunchne wala number */
+          if (!safeNow) {
+            for (var d2 = 1; d2 <= 6; d2++) {
+              if (prog + d2 <= 50 && SAFE[trackIndex(0, prog + d2)]) {
+                jodo(d2, "safe jagah par pahunchne ke liye", false);
+                break;
+              }
+            }
+          }
+          /* peeche se khatra */
+          if (!safeNow) {
+            var sabsePaas = null;
+            PLAYERS.forEach(function (p, op) {
+              if (op === 0) return;
+              state.tokens[op].forEach(function (opProg) {
+                if (opProg < 0 || opProg > 50) return;
+                var peeche = (myTrack - trackIndex(op, opProg) + 52) % 52;
+                if (peeche >= 1 && peeche <= 6 && opProg + peeche <= 50) {
+                  if (!sabsePaas || peeche < sabsePaas.d) {
+                    sabsePaas = { d: peeche, name: p.name };
+                  }
+                }
+              });
+            });
+            if (sabsePaas) {
+              halat += ' <span class="khatra">Peeche ' + sabsePaas.name +
+                " hai, wo " + sabsePaas.d + " laakar ise maar sakta hai.</span>";
+            }
+          }
+          if (!salah.some(function (s) { return s.num === 6; })) {
+            jodo(6, "sabse tez aage badhne aur ek aur baari ke liye", false);
+          }
+          salah.sort(function (a, b) {
+            if (a.khaas !== b.khaas) return a.khaas ? -1 : 1;
+            return a.num - b.num;
+          });
+          return { halat: halat, salah: salah.slice(0, 3) };
+        }
+
+        var gotiSignature = "";
+        function renderGotiGuide() {
+          gotiSignature = JSON.stringify(state.tokens) + "|" + prankExpired;
+          var wrap = $("gotiRows");
+          if (!wrap) return;
+          wrap.innerHTML = "";
+          for (var ti = 0; ti < 4; ti++) {
+            (function (ti) {
+              var info = gotiSalah(ti);
+              var row = document.createElement("div");
+              row.className = "g-row";
+              var badge = document.createElement("div");
+              badge.className = "g-badge";
+              badge.textContent = ti + 1;
+              row.appendChild(badge);
+              var body = document.createElement("div");
+              body.className = "g-body";
+              var name = document.createElement("div");
+              name.className = "g-name";
+              name.textContent = "Goti " + (ti + 1);
+              body.appendChild(name);
+              var halat = document.createElement("div");
+              halat.className = "g-halat";
+              halat.innerHTML = info.halat;
+              body.appendChild(halat);
+              if (!info.salah.length) {
+                var none = document.createElement("div");
+                none.className = "g-none";
+                none.textContent = "Iske liye koi number nahi chahiye.";
+                body.appendChild(none);
+              } else {
+                var btns = document.createElement("div");
+                btns.className = "g-btns";
+                info.salah.forEach(function (s) {
+                  var b = document.createElement("button");
+                  b.className = "g-btn";
+                  b.disabled = prankExpired;
+                  b.innerHTML = "<b>" + s.num + " lagao</b> — " + s.text;
+                  b.addEventListener("click", function () {
+                    if (prankExpired) { refreshSecret(); return; }
+                    secret.target = "mine";
+                    secret.mine.push(s.num);
+                    beep(520 + s.num * 60, 0.07, "triangle", 0.07);
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    refreshSecret();
+                    if (secret.autoClose) {
+                      setTimeout(function () { $("secretOverlay").hidden = true; }, 260);
+                    }
+                  });
+                  btns.appendChild(b);
+                });
+                body.appendChild(btns);
+              }
+              row.appendChild(body);
+              wrap.appendChild(row);
+            })(ti);
+          }
+        }
+
+        /* Dusre phone ke controller app se judna */
+        var remotePeer = null, remoteConn = null, remoteCodeValue = "";
+        function setRemoteStatus(text, cls) {
+          var el = $("remoteStatus");
+          if (!el) return;
+          el.textContent = text;
+          el.className = "remote-status " + cls;
+        }
+        function makeRemoteCode() {
+          var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = "";
+          for (var i = 0; i < 6; i++) {
+            code += chars[Math.floor(Math.random() * chars.length)];
+          }
+          return code;
+        }
+        function sendRemoteState() {
+          if (!remoteConn || !remoteConn.open) return;
+          try {
+            remoteConn.send({
+              type: "state",
+              code: remoteCodeValue,
+              tokens: state.tokens,
+              turn: state.turn,
+              phase: state.phase,
+              mine: secret.mine.slice(),
+              bots: secret.bots.slice(),
+              repeatMine: secret.repeatMine,
+              repeatBots: secret.repeatBots,
+              prankExpired: prankExpired,
+              guide: [0, 1, 2, 3].map(function (ti) { return gotiSalah(ti); })
+            });
+          } catch (e) { /* controller band ho gaya hoga */ }
+        }
+        function handleRemoteCommand(data) {
+          if (!data || typeof data !== "object") return;
+          if (data.type === "ping") { sendRemoteState(); return; }
+          if (prankExpired) { sendRemoteState(); return; }
+          var target = data.target === "bots" ? "bots" : "mine";
+          if (data.type === "queue") {
+            var num = Math.floor(Number(data.num));
+            if (num >= 1 && num <= 6) secret[target].push(num);
+          } else if (data.type === "undo") {
+            secret[target].pop();
+          } else if (data.type === "clear") {
+            secret[target] = [];
+            if (target === "mine") secret.repeatMine = false;
+            else secret.repeatBots = false;
+          } else if (data.type === "random") {
+            secret.mine = []; secret.bots = [];
+            secret.repeatMine = false; secret.repeatBots = false;
+          } else if (data.type === "six") {
+            secret.mine = [6]; secret.repeatMine = true;
+          } else if (data.type === "botsOne") {
+            secret.bots = [1]; secret.repeatBots = true;
+          } else if (data.type === "repeat") {
+            if (target === "mine") secret.repeatMine = !!data.value;
+            else secret.repeatBots = !!data.value;
+          } else {
+            return;
+          }
+          if (navigator.vibrate) navigator.vibrate(25);
+          refreshSecret();
+        }
+        function startRemote() {
+          if (remoteConn) { try { remoteConn.close(); } catch (e) {} remoteConn = null; }
+          if (remotePeer) { try { remotePeer.destroy(); } catch (e) {} remotePeer = null; }
+          remoteCodeValue = makeRemoteCode();
+          $("remoteCode").textContent = remoteCodeValue;
+          if (typeof Peer === "undefined") {
+            setRemoteStatus("Internet nahi hai, dusra phone nahi judega. Isi phone wala controller chalega.", "off");
+            return;
+          }
+          setRemoteStatus("Code taiyaar ho raha hai…", "wait");
+          remotePeer = new Peer("prabhakar-ludo-game-" + remoteCodeValue.toLowerCase(), { debug: 0 });
+          remotePeer.on("open", function () {
+            if (!remoteConn) setRemoteStatus("Controller ka intezaar hai", "wait");
+          });
+          remotePeer.on("connection", function (conn) {
+            if (remoteConn && remoteConn !== conn) {
+              try { remoteConn.close(); } catch (e) {}
+            }
+            remoteConn = conn;
+            conn.on("open", function () {
+              setRemoteStatus("Controller jud gaya hai", "on");
+              if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+              sendRemoteState();
+            });
+            conn.on("data", handleRemoteCommand);
+            conn.on("close", function () {
+              if (remoteConn === conn) {
+                remoteConn = null;
+                setRemoteStatus("Controller alag ho gaya, fir se jod sakte ho", "wait");
+              }
+            });
+            conn.on("error", function () {
+              setRemoteStatus("Controller judne me dikkat aayi", "off");
+            });
+          });
+          remotePeer.on("disconnected", function () {
+            try { remotePeer.reconnect(); } catch (e) {}
+          });
+          remotePeer.on("error", function (err) {
+            if (err && err.type === "unavailable-id") { startRemote(); return; }
+            setRemoteStatus("Jud nahi paya. Internet check karke Naya code dabao.", "off");
+          });
+        }
+        $("remoteNewCode").addEventListener("click", startRemote);
+
         function refreshSecret() {
           var mine = secret.target === "mine";
           $("targetMine").className = mine ? "sel-mine" : "";
@@ -1285,6 +1612,8 @@
             status.innerHTML = "🙋 Meri line: <b>" + queueText(secret.mine, secret.repeatMine) + "</b><br>" +
               "🤖 Dushman ki line: <b>" + queueText(secret.bots, secret.repeatBots) + "</b>";
           }
+          renderGotiGuide();
+          sendRemoteState();
         }
 
         $("targetMine").addEventListener("click", function () { secret.target = "mine"; refreshSecret(); });
@@ -1357,10 +1686,16 @@
           var s = Math.floor(left / 1000);
           var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
           $("secretClock").textContent = h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+          if (!$("secretOverlay").hidden &&
+              JSON.stringify(state.tokens) + "|" + prankExpired !== gotiSignature) {
+            renderGotiGuide();
+          }
+          sendRemoteState();
         }, 1000);
 
         refreshSecret();
         render();
+        startRemote();
       })();
     </script>
   </body>
