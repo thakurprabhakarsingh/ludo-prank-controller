@@ -785,6 +785,72 @@
         var activePlayers = [true, true, true, true];
         var PLAYER_RANG = ["Laal goti", "Hari goti", "Peeli goti", "Neeli goti"];
 
+        /* Refresh par game na kate — haalat phone me save rehti hai */
+        var gameStarted = false, restoredGame = false, savedRemoteCode = "";
+        var SAVE_KEY = "ludo-prank-game-v1";
+        function saveGame() {
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+              gameStarted: gameStarted,
+              state: state,
+              mine: secret.mine, bots: secret.bots, queues: secret.queues,
+              repeatMine: secret.repeatMine, repeatBots: secret.repeatBots,
+              selectedPlayerCount: selectedPlayerCount,
+              activePlayers: activePlayers,
+              humans: PLAYERS.map(function (p) { return !!p.human; }),
+              startedAt: startedAt, prankExpired: prankExpired,
+              remoteCode: (typeof remoteCodeValue !== "undefined" && remoteCodeValue) || savedRemoteCode
+            }));
+          } catch (e) { /* save na ho to game waise hi chalega */ }
+        }
+        function loadGame() {
+          try {
+            var raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return;
+            var d = JSON.parse(raw);
+            if (!d || !d.state || !Array.isArray(d.state.tokens) || d.state.tokens.length !== 4) return;
+            for (var i = 0; i < 4; i++) {
+              if (!Array.isArray(d.state.tokens[i]) || d.state.tokens[i].length !== 4) return;
+              for (var j = 0; j < 4; j++) {
+                var v = d.state.tokens[i][j];
+                if (typeof v !== "number" || v < -1 || v > 56) return;
+              }
+            }
+            state = d.state;
+            if (["roll", "move", "over"].indexOf(state.phase) === -1) state.phase = "roll";
+            if (state.phase === "move" && (!state.movable || !state.movable.length)) state.phase = "roll";
+            if (!(state.turn >= 0 && state.turn <= 3)) state.turn = 0;
+            secret.mine = Array.isArray(d.mine) ? d.mine : [];
+            secret.bots = Array.isArray(d.bots) ? d.bots : [];
+            secret.queues = Array.isArray(d.queues) && d.queues.length === 4
+              ? d.queues.map(function (q) { return Array.isArray(q) ? q : []; })
+              : [[], [], [], []];
+            secret.repeatMine = !!d.repeatMine;
+            secret.repeatBots = !!d.repeatBots;
+            if ([2, 3, 4].indexOf(d.selectedPlayerCount) !== -1) selectedPlayerCount = d.selectedPlayerCount;
+            if (Array.isArray(d.activePlayers) && d.activePlayers.length === 4) {
+              activePlayers = d.activePlayers.map(function (x) { return !!x; });
+              activePlayers[0] = true;
+            }
+            if (Array.isArray(d.humans)) {
+              PLAYERS.forEach(function (p, pi) { p.human = pi === 0 ? true : !!d.humans[pi]; });
+            }
+            if (!activePlayers[state.turn]) state.turn = 0;
+            if (typeof d.startedAt === "number" && d.startedAt > 0) startedAt = d.startedAt;
+            prankExpired = !!d.prankExpired || (Date.now() - startedAt >= PRANK_MS);
+            if (prankExpired) {
+              secret.mine = []; secret.bots = []; secret.queues = [[], [], [], []];
+              secret.repeatMine = false; secret.repeatBots = false;
+            }
+            if (typeof d.remoteCode === "string" && d.remoteCode.length === 6) savedRemoteCode = d.remoteCode;
+            gameStarted = !!d.gameStarted;
+            restoredGame = gameStarted;
+          } catch (e) { /* kharab save ho to naya game */ }
+        }
+        loadGame();
+        window.addEventListener("pagehide", saveGame);
+        window.addEventListener("beforeunload", saveGame);
+
         /* ================= DOM ================= */
         var $ = function (id) { return document.getElementById(id); };
         var boardEl = $("board"), toastEl = $("toast"), confettiEl = $("confetti");
@@ -1075,7 +1141,7 @@
           diceEl.disabled = !(PLAYERS[state.turn].human && state.phase === "roll");
         }
 
-        function render() { renderTokens(); renderCards(); }
+        function render() { renderTokens(); renderCards(); saveGame(); }
 
         var toastTimer = null;
         function toast(html, ms) {
@@ -1383,6 +1449,8 @@
 
         /* ================= Start / restart ================= */
         function startGame() {
+          gameStarted = true;
+          restoredGame = false;
           state = freshState();
           drawDice(diceEl, 6);
           $("startScreen").hidden = true;
@@ -1667,7 +1735,9 @@ var gotiSignature = "";
         function startRemote() {
           if (remoteConn) { try { remoteConn.close(); } catch (e) {} remoteConn = null; }
           if (remotePeer) { try { remotePeer.destroy(); } catch (e) {} remotePeer = null; }
-          remoteCodeValue = makeRemoteCode();
+          remoteCodeValue = savedRemoteCode || makeRemoteCode();
+          savedRemoteCode = remoteCodeValue;
+          saveGame();
           $("remoteCode").textContent = remoteCodeValue;
           if (typeof Peer === "undefined") {
             setRemoteStatus("Internet nahi hai, dusra phone nahi judega. Isi phone wala controller chalega.", "off");
@@ -1820,8 +1890,10 @@ var gotiSignature = "";
           if (left <= 0) {
             if (!prankExpired) {
               prankExpired = true;
-              secret.mine = []; secret.bots = [];
+              secret.mine = []; secret.bots = []; secret.queues = [[], [], [], []];
+              secret.repeatMine = false; secret.repeatBots = false;
               refreshSecret();
+              saveGame();
             }
             $("secretClock").textContent = "0:00:00";
             return;
@@ -1839,6 +1911,34 @@ var gotiSignature = "";
         refreshSecret();
         render();
         startRemote();
+        if (restoredGame) {
+          $("startScreen").hidden = true;
+          $("gameScreen").hidden = false;
+          drawDice(diceEl, state.dice || 6);
+          render();
+          if (state.phase === "over") {
+            var jeeta = state.tokens.findIndex(function (t) {
+              return t.every(function (x) { return x === 56; });
+            });
+            if (jeeta >= 0) {
+              $("winnerTitle").textContent = jeeta === 0 ? "🏆 You Win!" : PLAYERS[jeeta].name + " Wins!";
+              $("winnerOverlay").hidden = false;
+            }
+          } else if (state.phase === "move") {
+            if (PLAYERS[state.turn].human) {
+              toast("Wahi game jaari hai — chamakti goti dabao");
+            } else {
+              setTimeout(function () {
+                if (state.phase === "move" && state.movable.length) {
+                  doMove(state.turn, chooseBotMove(state.turn, state.dice), state.dice);
+                }
+              }, 900);
+            }
+          } else {
+            beginTurn();
+            toast("Wahi game jaari hai, refresh se kata nahi");
+          }
+        }
       })();
     </script>
   </body>
