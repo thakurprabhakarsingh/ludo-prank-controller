@@ -100,13 +100,13 @@
       .float-token.t4 { background: #1e88e5; bottom: 34%; right: 5%; width: 42px; height: 48px; animation-delay: .4s; }
       @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(4deg); } }
 
-      .logo { position: relative; z-index: 3; text-align: center; margin-top: -6vh; }
-      .crown { width: clamp(74px, 18vw, 104px); margin: 0 auto -14px; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); transform: rotate(-8deg); cursor: pointer; }
+      .logo { position: relative; z-index: 3; text-align: center; margin-top: -2vh; }
+      .crown { width: clamp(58px, 14vw, 82px); margin: 0 auto -14px; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); transform: rotate(-8deg); cursor: pointer; }
       .logo h1 {
         margin: 0;
         font-family: "Fredoka", sans-serif;
         font-weight: 700;
-        font-size: clamp(4.6rem, 21vw, 8.5rem);
+        font-size: clamp(3.7rem, 17vw, 6.4rem);
         line-height: .95;
         letter-spacing: .01em;
       }
@@ -134,7 +134,7 @@
 
       #startBtn {
         position: relative; z-index: 3;
-        margin-top: clamp(30px, 6vh, 54px);
+        margin-top: 16px;
         font-family: "Fredoka", sans-serif; font-weight: 700;
         font-size: clamp(1.9rem, 8vw, 2.6rem);
         letter-spacing: .06em;
@@ -148,6 +148,43 @@
         box-shadow: 0 10px 0 #075e1e, 0 24px 44px rgba(0,0,0,.5), inset 0 3px 0 rgba(255,255,255,.55);
         animation: startPulse 1.6s ease-in-out infinite;
       }
+      .player-select {
+        position: relative; z-index: 3; width: min(370px, 94vw);
+        margin-top: 18px; padding: 13px 14px;
+        background: rgba(255,255,255,.94); color: #23203a;
+        border: 3px solid #fff; border-radius: 20px;
+        box-shadow: 0 18px 40px rgba(0,0,0,.38);
+      }
+      .player-select .ps-title {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.08rem;
+        text-align: center;
+      }
+      .player-count { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+      .player-count button {
+        min-height: 46px; border-radius: 13px; cursor: pointer;
+        border: 3px solid #e8e2d2; background: #f6f2e4; color: #23203a;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1rem;
+      }
+      .player-count button.sel { border-color: #17a83b; background: #e3f7e8; color: #0d7a29; }
+      .player-row-select {
+        display: flex; align-items: center; gap: 9px; padding: 6px 0;
+        border-top: 2px dashed #e8e2d2; font-weight: 900;
+      }
+      .player-row-select.off { opacity: .38; }
+      .player-dot {
+        width: 24px; height: 24px; flex: none; border-radius: 50%;
+        border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+      }
+      .player-row-select .p-name { flex: 1; min-width: 0; text-align: left; }
+      .player-row-select .p-name small { display: block; color: #6d6884; font-size: .78rem; }
+      .player-type {
+        min-height: 40px; min-width: 104px; border-radius: 999px; cursor: pointer;
+        border: 3px solid #e8e2d2; background: #f6f2e4; color: #23203a;
+        font-family: "Nunito", system-ui, sans-serif; font-weight: 900; font-size: .92rem;
+        padding: 6px 12px;
+      }
+      .player-type.human { border-color: #e8261c; background: #ffe9e7; }
+      .player-type:disabled { cursor: default; }
       #startBtn:active { transform: translateY(7px); box-shadow: 0 3px 0 #075e1e, 0 14px 28px rgba(0,0,0,.5); }
       @keyframes startPulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.14); } }
       #startBtn .play-tri {
@@ -588,6 +625,16 @@
         <div class="ribbon">KING</div>
       </div>
 
+      <div class="player-select" aria-label="Player select karo">
+        <div class="ps-title">Kitne player khelenge?</div>
+        <div class="player-count" id="playerCount">
+          <button type="button" data-count="2">2 Player</button>
+          <button type="button" data-count="3">3 Player</button>
+          <button type="button" data-count="4" class="sel">4 Player</button>
+        </div>
+        <div id="playerRows"></div>
+      </div>
+
       <button id="startBtn"><span class="play-tri" aria-hidden="true"></span>START</button>
     </section>
 
@@ -734,6 +781,9 @@
         }
         var state = freshState();
         var secret = { target: "mine", mine: [], bots: [], repeatMine: false, repeatBots: false, autoClose: false };
+        var selectedPlayerCount = 4;
+        var activePlayers = [true, true, true, true];
+        var PLAYER_RANG = ["Laal goti", "Hari goti", "Peeli goti", "Neeli goti"];
 
         /* ================= DOM ================= */
         var $ = function (id) { return document.getElementById(id); };
@@ -880,6 +930,68 @@
           });
         })();
 
+        /* ================= Player select ================= */
+        var playerRowEls = [];
+        function refreshPlayerSelect() {
+          var countBtns = $("playerCount").querySelectorAll("button");
+          countBtns.forEach(function (b) {
+            b.classList.toggle("sel", Number(b.getAttribute("data-count")) === selectedPlayerCount);
+          });
+          PLAYERS.forEach(function (p, pi) {
+            var row = playerRowEls[pi];
+            if (!row) return;
+            row.classList.toggle("off", !activePlayers[pi]);
+            var typeBtn = row.querySelector(".player-type");
+            typeBtn.textContent = !activePlayers[pi] ? "Band" : p.human ? "Insaan" : "Computer";
+            typeBtn.className = "player-type" + (activePlayers[pi] && p.human ? " human" : "");
+            typeBtn.disabled = !activePlayers[pi] || pi === 0;
+          });
+        }
+        function setPlayerCount(count) {
+          selectedPlayerCount = count;
+          activePlayers = count === 2 ? [true, false, true, false]
+            : count === 3 ? [true, true, true, false]
+            : [true, true, true, true];
+          refreshPlayerSelect();
+          render();
+        }
+        (function buildPlayerSelect() {
+          var wrap = $("playerRows");
+          PLAYERS.forEach(function (p, pi) {
+            var row = document.createElement("div");
+            row.className = "player-row-select";
+            var dot = document.createElement("span");
+            dot.className = "player-dot";
+            dot.style.background = p.color;
+            row.appendChild(dot);
+            var name = document.createElement("span");
+            name.className = "p-name";
+            name.innerHTML = p.name + "<small>" + PLAYER_RANG[pi] + "</small>";
+            row.appendChild(name);
+            var typeBtn = document.createElement("button");
+            typeBtn.type = "button";
+            typeBtn.className = "player-type";
+            typeBtn.setAttribute("aria-label", p.name + " insaan hoga ya computer");
+            typeBtn.addEventListener("click", function () {
+              if (!activePlayers[pi] || pi === 0) return;
+              p.human = !p.human;
+              beep(p.human ? 620 : 420, 0.07, "triangle", 0.07);
+              refreshPlayerSelect();
+              render();
+            });
+            row.appendChild(typeBtn);
+            wrap.appendChild(row);
+            playerRowEls[pi] = row;
+          });
+          $("playerCount").querySelectorAll("button").forEach(function (b) {
+            b.addEventListener("click", function () {
+              setPlayerCount(Number(b.getAttribute("data-count")));
+              beep(560, 0.07, "triangle", 0.07);
+            });
+          });
+          refreshPlayerSelect();
+        })();
+
         /* ================= Jagah ================= */
         function tokenXY(pi, ti) {
           var p = PLAYERS[pi];
@@ -929,6 +1041,7 @@
                 if (group[g][0] === pi && group[g][1] === ti) idx = g;
               }
               var el = tokenEls[pi][ti];
+              el.style.display = activePlayers[pi] ? "" : "none";
               var off = group.length > 1 ? offsets[Math.min(idx + 1, offsets.length - 1)] : offsets[0];
               el.style.left = (xy.x * 100 / 15) + "%";
               el.style.top = (xy.y * 100 / 15) + "%";
@@ -949,8 +1062,10 @@
           PLAYERS.forEach(function (p, pi) {
             var finished = state.tokens[pi].filter(function (t) { return t === 56; }).length;
             var meta = cards[pi].querySelector(".meta");
-            if (state.phase === "over") meta.textContent = "★ " + finished + "/4 home";
-            else if (pi === state.turn) meta.textContent = p.human ? "Your turn!" : "Playing…";
+            cards[pi].style.visibility = activePlayers[pi] ? "" : "hidden";
+            if (!activePlayers[pi]) meta.textContent = "Band";
+            else if (state.phase === "over") meta.textContent = "★ " + finished + "/4 home";
+            else if (pi === state.turn) meta.textContent = p.human ? (pi === 0 ? "Your turn!" : "Baari hai, dice dabao") : "Playing…";
             else meta.textContent = "★ " + finished + "/4 home";
             cards[pi].classList.toggle("active", pi === state.turn && state.phase !== "over");
             diceSlots[pi].classList.toggle("awaiting",
@@ -1008,7 +1123,7 @@
         function opponentsAt(pi, tIdx) {
           var found = [];
           PLAYERS.forEach(function (p, op) {
-            if (op === pi) return;
+            if (op === pi || !activePlayers[op]) return;
             state.tokens[op].forEach(function (prog, ti) {
               if (prog >= 0 && prog <= 50 && trackIndex(op, prog) === tIdx) found.push([op, ti]);
             });
@@ -1056,7 +1171,7 @@
           state.movable = [];
           render();
           if (PLAYERS[state.turn].human) {
-            toast("Your turn — tap the dice!");
+            toast(state.turn === 0 ? "Your turn — tap the dice!" : PLAYERS[state.turn].name + " ki baari — dice dabao!");
           } else {
             setTimeout(rollDice, 750 + Math.random() * 450);
           }
@@ -1102,13 +1217,13 @@
               setTimeout(function () { passTurn(false); }, 1300);
               return;
             }
-            toast(p.human ? "<b>Six!</b> Ek aur baari milegi" : "<b>" + p.name + "</b> rolled a 6!");
+            toast(p.human ? "<b>Six!</b> " + (pi === 0 ? "Ek aur baari milegi" : p.name + " ko ek aur baari milegi") : "<b>" + p.name + "</b> rolled a 6!");
             fanfare();
           }
 
           state.movable = movableTokens(pi, value);
           if (!state.movable.length) {
-            toast(p.human ? "No move possible!" : p.name + " can't move");
+            toast(p.human && pi !== 0 ? p.name + " ki koi goti nahi chal sakti" : p.human ? "No move possible!" : p.name + " can't move");
             state.phase = "moving";
             render();
             setTimeout(function () { passTurn(value === 6); }, 1150);
@@ -1179,14 +1294,14 @@
                 beep(190, 0.22, "sawtooth", 0.09);
                 setTimeout(function () { beep(120, 0.25, "sawtooth", 0.09); }, 130);
                 if (navigator.vibrate) navigator.vibrate([70, 40, 70]);
-                var victimName = PLAYERS[victims[0][0]].human ? "your" : PLAYERS[victims[0][0]].name + "'s";
-                toast("<b>" + (PLAYERS[pi].human ? "You" : PLAYERS[pi].name) + "</b> captured " + victimName + " token!");
+                var victimName = victims[0][0] === 0 ? "your" : PLAYERS[victims[0][0]].name + "'s";
+                toast("<b>" + (pi === 0 ? "You" : PLAYERS[pi].name) + "</b> captured " + victimName + " token!");
                 render();
               }
             }
           }
           if (prog === 56) {
-            toast(PLAYERS[pi].human ? "<b>Token home!</b> Ek aur baari" : "<b>" + PLAYERS[pi].name + "</b> got a token home!");
+            toast(pi === 0 ? "<b>Token home!</b> Ek aur baari" : "<b>" + PLAYERS[pi].name + "</b> ki goti ghar pahunchi, ek aur baari!");
             fanfare();
           }
           setTimeout(function () { afterMove(pi, ti, roll, captured); }, captured ? 650 : 60);
@@ -1199,8 +1314,8 @@
             render();
             burst(); fanfare();
             setTimeout(burst, 450);
-            $("winnerTitle").textContent = PLAYERS[pi].human ? "🏆 You Win!" : PLAYERS[pi].name + " Wins!";
-            $("winnerSub").textContent = PLAYERS[pi].human
+            $("winnerTitle").textContent = pi === 0 ? "🏆 You Win!" : PLAYERS[pi].name + " Wins!";
+            $("winnerSub").textContent = pi === 0
               ? "Saari gotiyan ghar pahunch gayi. Badhai ho, champion!"
               : PLAYERS[pi].name + " ki saari gotiyan ghar pahunch gayi. Ek aur game?";
             $("winnerOverlay").hidden = false;
@@ -1213,7 +1328,9 @@
 
         function passTurn(extra) {
           if (!extra) {
-            state.turn = (state.turn + 1) % 4;
+            do {
+              state.turn = (state.turn + 1) % 4;
+            } while (!activePlayers[state.turn]);
             state.sixStreak = 0;
           }
           beginTurn();
@@ -1480,6 +1597,9 @@
               type: "state",
               code: remoteCodeValue,
               tokens: state.tokens,
+              playerCount: selectedPlayerCount,
+              activePlayers: activePlayers.slice(),
+              humans: PLAYERS.map(function (p) { return !!p.human; }),
               turn: state.turn,
               phase: state.phase,
               mine: secret.mine.slice(),
