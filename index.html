@@ -780,7 +780,7 @@
           };
         }
         var state = freshState();
-        var secret = { target: "mine", mine: [], bots: [], repeatMine: false, repeatBots: false, autoClose: false };
+        var secret = { target: "mine", mine: [], bots: [], queues: [[], [], [], []], repeatMine: false, repeatBots: false, autoClose: false };
         var selectedPlayerCount = 4;
         var activePlayers = [true, true, true, true];
         var PLAYER_RANG = ["Laal goti", "Hari goti", "Peeli goti", "Neeli goti"];
@@ -1153,6 +1153,11 @@
 
         function nextDiceValue(pi) {
           if (!prankExpired) {
+            if (secret.queues[pi] && secret.queues[pi].length) {
+              var qv = secret.queues[pi].shift();
+              refreshSecret();
+              return qv;
+            }
             var key = PLAYERS[pi].human ? "mine" : "bots";
             var queue = secret[key];
             if (queue.length) {
@@ -1436,8 +1441,8 @@
         }
 
         /* Har goti ko kitna number chahiye — controller me salah */
-        function gotiSalah(ti) {
-          var prog = state.tokens[0][ti];
+        function gotiSalahFor(pi, ti) {
+          var prog = state.tokens[pi][ti];
           if (prog === -1) {
             return { halat: "Ghar ke andar hai.",
               salah: [{ num: 6, text: "bahar nikaalne ke liye", khaas: true }] };
@@ -1449,7 +1454,7 @@
             return { halat: "Ghar wali gali me hai, bas " + (56 - prog) + " kadam bache hain.",
               salah: [{ num: 56 - prog, text: "ghar pahunchne ke liye", khaas: true }] };
           }
-          var myTrack = trackIndex(0, prog);
+          var myTrack = trackIndex(pi, prog);
           var safeNow = !!SAFE[myTrack];
           var halat = safeNow
             ? "Safe jagah par hai, ise koi maar nahi sakta."
@@ -1463,13 +1468,13 @@
           }
           /* dushman ko maarne wala number */
           PLAYERS.forEach(function (p, op) {
-            if (op === 0) return;
+            if (op === pi || !activePlayers[op]) return;
             state.tokens[op].forEach(function (opProg) {
               if (opProg < 0 || opProg > 50) return;
               var oppTrack = trackIndex(op, opProg);
               var d = (oppTrack - myTrack + 52) % 52;
               if (d < 1 || d > 6 || prog + d > 50 || SAFE[oppTrack]) return;
-              var usiJagah = opponentsAt(0, oppTrack)
+              var usiJagah = opponentsAt(pi, oppTrack)
                 .filter(function (o) { return o[0] === op; }).length;
               if (usiJagah >= 2) return;
               jodo(d, p.name + " ki goti maarne ke liye", true);
@@ -1480,7 +1485,7 @@
           /* safe jagah par pahunchne wala number */
           if (!safeNow) {
             for (var d2 = 1; d2 <= 6; d2++) {
-              if (prog + d2 <= 50 && SAFE[trackIndex(0, prog + d2)]) {
+              if (prog + d2 <= 50 && SAFE[trackIndex(pi, prog + d2)]) {
                 jodo(d2, "safe jagah par pahunchne ke liye", false);
                 break;
               }
@@ -1490,7 +1495,7 @@
           if (!safeNow) {
             var sabsePaas = null;
             PLAYERS.forEach(function (p, op) {
-              if (op === 0) return;
+              if (op === pi || !activePlayers[op]) return;
               state.tokens[op].forEach(function (opProg) {
                 if (opProg < 0 || opProg > 50) return;
                 var peeche = (myTrack - trackIndex(op, opProg) + 52) % 52;
@@ -1516,7 +1521,9 @@
           return { halat: halat, salah: salah.slice(0, 3) };
         }
 
-        var gotiSignature = "";
+                function gotiSalah(ti) { return gotiSalahFor(0, ti); }
+
+var gotiSignature = "";
         function renderGotiGuide() {
           gotiSignature = JSON.stringify(state.tokens) + "|" + prankExpired;
           var wrap = $("gotiRows");
@@ -1604,10 +1611,16 @@
               phase: state.phase,
               mine: secret.mine.slice(),
               bots: secret.bots.slice(),
+              queues: secret.queues.map(function (q) { return q.slice(); }),
+              names: PLAYERS.map(function (p) { return p.name; }),
+              colors: PLAYERS.map(function (p) { return p.color; }),
               repeatMine: secret.repeatMine,
               repeatBots: secret.repeatBots,
               prankExpired: prankExpired,
-              guide: [0, 1, 2, 3].map(function (ti) { return gotiSalah(ti); })
+              guide: [0, 1, 2, 3].map(function (ti) { return gotiSalah(ti); }),
+              guideAll: [0, 1, 2, 3].map(function (pi) {
+                return [0, 1, 2, 3].map(function (ti) { return gotiSalahFor(pi, ti); });
+              })
             });
           } catch (e) { /* controller band ho gaya hoga */ }
         }
@@ -1616,7 +1629,17 @@
           if (data.type === "ping") { sendRemoteState(); return; }
           if (prankExpired) { sendRemoteState(); return; }
           var target = data.target === "bots" ? "bots" : "mine";
-          if (data.type === "queue") {
+          var player = Math.floor(Number(data.player));
+          if (data.type === "queuePlayer") {
+            var pnum = Math.floor(Number(data.num));
+            if (player >= 0 && player <= 3 && activePlayers[player] && pnum >= 1 && pnum <= 6) {
+              secret.queues[player].push(pnum);
+            }
+          } else if (data.type === "undoPlayer") {
+            if (player >= 0 && player <= 3) secret.queues[player].pop();
+          } else if (data.type === "clearPlayer") {
+            if (player >= 0 && player <= 3) secret.queues[player] = [];
+          } else if (data.type === "queue") {
             var num = Math.floor(Number(data.num));
             if (num >= 1 && num <= 6) secret[target].push(num);
           } else if (data.type === "undo") {
@@ -1626,7 +1649,7 @@
             if (target === "mine") secret.repeatMine = false;
             else secret.repeatBots = false;
           } else if (data.type === "random") {
-            secret.mine = []; secret.bots = [];
+            secret.mine = []; secret.bots = []; secret.queues = [[], [], [], []];
             secret.repeatMine = false; secret.repeatBots = false;
           } else if (data.type === "six") {
             secret.mine = [6]; secret.repeatMine = true;
